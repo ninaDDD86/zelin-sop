@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>泽林店铺跟单流程可视化系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        .flow-node-active {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
+            border-color: #3b82f6;
+        }
+        /* 隐藏滚动条 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50 px-6 py-4 shadow-sm">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-md shadow-blue-200">
+                    <i class="fa-solid fa-route text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight">泽林店铺跟单流程控制系统</h1>
+                    <p class="text-xs text-slate-500 font-medium">软水壶产品（核心供应商：野途）· SOP 交互工作台</p>
+                </div>
+            </div>
+            
+            <!-- 顶端进度条 -->
+            <div class="flex items-center gap-4 bg-slate-50 px-4 py-2 rounded-xl border border-slate-100 min-w-[280px]">
+                <div class="flex-1">
+                    <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                        <span>整体跟单进度</span>
+                        <span id="progress-percent">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="bg-blue-600 h-full w-0 transition-all duration-500"></div>
+                    </div>
+                </div>
+                <button onclick="resetTracker()" class="text-xs bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1.5 rounded-lg font-medium transition duration-200 flex items-center gap-1">
+                    <i class="fa-solid fa-rotate"></i> 重置
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 overflow-hidden">
+        
+        <!-- 左侧：可视化流程图（占7格） -->
+        <section class="lg:col-span-7 flex flex-col gap-4 h-[calc(100vh-140px)] overflow-y-auto pr-2 no-scrollbar">
+            
+            <!-- 快速切换阶段导航 -->
+            <div class="flex gap-2 sticky top-0 bg-slate-50 py-2 z-10 overflow-x-auto no-scrollbar">
+                <button onclick="scrollToPhase('phase-1')" class="bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold px-3 py-2 rounded-full border border-slate-200 shadow-sm whitespace-nowrap flex items-center gap-1.5 transition">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> 一、订单与合同
+                </button>
+                <button onclick="scrollToPhase('phase-2')" class="bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold px-3 py-2 rounded-full border border-slate-200 shadow-sm whitespace-nowrap flex items-center gap-1.5 transition">
+                    <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> 二、生产与首款
+                </button>
+                <button onclick="scrollToPhase('phase-3')" class="bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold px-3 py-2 rounded-full border border-slate-200 shadow-sm whitespace-nowrap flex items-center gap-1.5 transition">
+                    <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> 三、物流与报关
+                </button>
+                <button onclick="scrollToPhase('phase-4')" class="bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold px-3 py-2 rounded-full border border-slate-200 shadow-sm whitespace-nowrap flex items-center gap-1.5 transition">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> 四、发货与归档
+                </button>
+            </div>
+
+            <!-- 流程节点核心视图 -->
+            <div class="flex flex-col gap-6 pb-20">
+
+                <!-- 阶段一 -->
+                <div id="phase-1" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm relative">
+                    <div class="absolute -top-3 left-4 bg-amber-400 text-slate-900 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm">
+                        阶段 01 · 订单与合同制作
+                    </div>
+                    
+                    <div class="flex flex-col gap-4 mt-2">
+                        <!-- 节点 1 -->
+                        <div id="node-1" onclick="selectNode(1)" class="cursor-pointer border-2 border-slate-100 hover:border-slate-300 rounded-xl p-4 transition-all bg-slate-50/50 flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <span class="node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs">1</span>
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm">接收并导入订单</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">每日核查跟单起点，追踪《业务订单表》</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] bg-amber-50 text-amber-700 border border-amber-100 px-2 py-0.5 rounded-md font-semibold">
+                                <i class="fa-solid fa-clipboard-list mr-1"></i>信息流
+                            </span>
+                        </div>
+                        
+                        <!-- 联结箭头 -->
+                        <div class="flex justify-center -my-2 text-slate-300"><i class="fa-solid fa-chevron-down"></i></div>
+
+                        <!-- 节点 2 -->
+                        <div id="node-2" onclick="selectNode(2)" class="cursor-pointer border-2 border-slate-100 hover:border-slate-300 rounded-xl p-4 transition-all bg-slate-50/50 flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <span class="node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs">2</span>
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm">制作销售合同</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">依据业务细节套用补充合同模板</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] bg-blue-50 text-blue-700 border border-blue-100 px-2 py-0.5 rounded-md font-semibold">
+                                <i class="fa-solid fa-file-contract mr-1"></i>合同流
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 阶段二 -->
+                <div id="phase-2" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm relative">
+                    <div class="absolute -top-3 left-4 bg-blue-500 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm">
+                        阶段 02 · 下单采购与跟产（款项风控）
+                    </div>
+
+                    <div class="flex flex-col gap-4 mt-2">
+                        <!-- 节点 3 -->
+                        <div id="node-3" onclick="selectNode(3)" class="cursor-pointer border-2 border-slate-100 hover:border-slate-300 rounded-xl p-4 transition-all bg-slate-50/50 flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <span class="node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs">3</span>
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm">向供应商“野途”下单</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">同步下发正式采购单，确认计划交期</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] bg-purple-50 text-purple-700 border border-purple-100 px-2 py-0.5 rounded-md font-semibold">
+                                <i class="fa-solid fa-cart-shopping mr-1"></i>采购流
+                            </span>
+                        </div>
+
+                        <!-- 联结箭头 -->
+                        <div class="flex justify-center -my-2 text-slate-300"><i class="fa-solid fa-chevron-down"></i></div>
+
+                        <!-- 节点 4: 高风险点：首付款 -->
+                        <div id="node-4" onclick="selectNode(4)" class="cursor-pointer border-2 border-amber-200 hover:border-amber-300 bg-amber-50/30 rounded-xl p-4 transition-all flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <span class="node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs">4</span>
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <h3 class="font-bold text-slate-800 text-sm">申请 30% 首付款</h3>
+                                        <span class="bg-amber-100 text-amber-800 text-[9px] font-bold px-1.5 py-0.5 rounded">非月结请款</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-0.5">推进定金到账，催促备料</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] bg-rose-50 text-rose-700 border border-rose-100 px-2 py-0.5 rounded-md font-semibold">
+                                <i class="fa-solid fa-circle-exclamation mr-1"></i>风控/资流
+                            </span>
+                        </div>
+
+                        <!-- 联结箭头 -->
+                        <div class="flex justify-center -my-2 text-slate-300"><i class="fa-solid fa-chevron-down"></i></div>
+
+                        <!-- 分支：打样确认流程 -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- 节点 5 -->
+                            <div id="node-5" onclick="selectNode(5)" class="cursor-pointer border-2 border-slate-100 hover:border-slate-300 rounded-xl p-4 transition-all bg-slate-50/50 flex flex-col justify-between gap-2">
+                                <div class="flex items-center gap-3">
+                                    <span class="node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs">5</span>
+                                    <div>
+                                        <h3 class="font-bold text-slate-800 text-sm">供应商进行打样</h3>
+                                        <p class="text-xs text-slate-500 mt-0.5">跟进Pre-production Sample产出</p>
+                                    </div>
+                                </div>
+                                <div class="self-end"><span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-semibold">打样推进</span></div>
+                            </div>
+                            
+                            <!-- 节点 6 -->
+                            <div id="node-6" onclick="selectNode(6)" class="cursor-pointer border-2 border-slate-100 hover:border-slate-300 rounded-xl p-4 transition-all bg-slate-50/50 flex flex-col justify-between gap-2">
+                                <div class="flex items-center gap-3">
+                                    <span class="node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs">6</span>
+                                    <div>
+                                        <h3 class="font-bold text-slate-800 text-sm">样品双向确权</h3>
+                                        <p class="text-xs text-slate-500 mt-0.5">业务呈交客户，OK/NG双分流</p>
+                                    </div>
+                                </div>
+                                <div class="self-end"><span class="text-[10px] bg-indigo-50 text-indigo-700 border border-indigo-100 px-2 py-0.5 rounded font-semibold">双向确信</span></div>
+                            </div>
+                        </div>
+
+                        <!-- 联结箭头 -->
+                        <div class="flex justify-center -my-2 text-slate-300"><i class="fa-solid fa-chevron-down"></i></div>
+
+                        <!-- 节点 7 -->
+                        <div id="node-7" onclick="selectNode(7)" class="cursor-pointer border-2 border-slate-100 hover:border-slate-300 rounded-xl p-4 transition-all bg-slate-50/50 flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <span class="node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs">7</span>
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm">推进并催促大货生产</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">密切跟进产线进度，确保按期完工</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] bg-amber-50 text-amber-700 border border-amber-100 px-2 py-0.5 rounded-md font-semibold">
+                                <i class="fa-solid fa-industry mr-1"></i>生产流
+                            </span>
+                        </div>
+
+                        <!-- 联结箭头 -->
+                        <div class="flex justify-center -my-2 text-slate-300"><i class="fa-solid fa-chevron-down"></i></div>
+
+                        <!-- 节点 8: 核心风控 -->
+                        <div id="node-8" onclick="selectNode(8)" class="cursor-pointer border-2 border-rose-200 hover:border-rose-300 bg-rose-50/30 rounded-xl p-4 transition-all flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <span class="node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs">8</span>
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <h3 class="font-bold text-slate-800 text-sm">大货离厂前结清 70% 尾款</h3>
+                                        <span class="bg-rose-100 text-rose-800 text-[9px] font-bold px-1.5 py-0.5 rounded">关键卡点</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-0.5">严格遵守非月结规定，款清后再发货</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] bg-rose-100 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-md font-semibold">
+                                <i class="fa-solid fa-lock mr-1"></i>绝对红线
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 阶段三 -->
+                <div id="phase-3" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm relative">
+                    <div class="absolute -top-3 left-4 bg-indigo-500 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm">
+                        阶段 03 · 国际物流与通关（合规审核）
+                    </div>
+
+                    <div class="flex flex-col gap-4 mt-2">
+                        <!-- 9 & 10 双列 -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- 节点 9 -->
+                            <div id="node-9" onclick="selectNode(9)" class="cursor-pointer border-2 border-slate-100 hover:border-slate-300 rounded-xl p-4 transition-all bg-slate-50/50 flex flex-col justify-between gap-2">
+                                <div class="flex items-center gap-3">
+                                    <span class="node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs">9</span>
+                                    <div>
+                                        <h3 class="font-bold text-slate-800 text-sm">索要大货箱规</h3>
+                                        <p class="text-xs text-slate-500 mt-0.5">要求供应商提供装箱明细数据</p>
+                                    </div>
+                                </div>
+                                <div class="self-end"><span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-semibold">数据收集</span></div>
+                            </div>
+                            
+                            <!-- 节点 10 -->
+                            <div id="node-10" onclick="selectNode(10)" class="cursor-pointer border-2 border-slate-100 hover:border-slate-300 rounded-xl p-4 transition-all bg-slate-50/50 flex flex-col justify-between gap-2">
+                                <div class="flex items-center gap-3">
+                                    <span class="node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs">10</span>
+                                    <div>
+                                        <h3 class="font-bold text-slate-800 text-sm">多方货代比价</h3>
+                                        <p class="text-xs text-slate-500 mt-0.5">提供箱规多方询盘，控制运价成本</p>
+                                    </div>
+                                </div>
+                                <div class="self-end"><span class="text-[10px] bg-blue-50 text-blue-700 border border-blue-100 px-2 py-0.5 rounded font-semibold">成本比对</span></div>
+                            </div>
+                        </div>
+
+                        <!-- 联结箭头 -->
+                        <div class="flex justify-center -my-2 text-slate-300"><i class="fa-solid fa-chevron-down"></i></div>
+
+                        <!-- 节点 11 -->
+                        <div id="node-11" onclick="selectNode(11)" class="cursor-pointer border-2 border-slate-100 hover:border-slate-300 rounded-xl p-4 transition-all bg-slate-50/50 flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <span class="node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs">11</span>
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm">贴标国内发货</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">检查外箱正侧唛，发货至货代指定仓库</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] bg-amber-50 text-amber-700 border border-amber-100 px-2 py-0.5 rounded-md font-semibold">
+                                <i class="fa-solid fa-tags mr-1"></i>物流起始
+                            </span>
+                        </div>
+
+                        <!-- 联结箭头 -->
+                        <div class="flex justify-center -my-2 text-slate-300"><i class="fa-solid fa-chevron-down"></i></div>
+
+                        <!-- 节点 12 -->
+                        <div id="node-12" onclick="selectNode(12)" class="cursor-pointer border-2 border-slate-100 hover:border-slate-300 rounded-xl p-4 transition-all bg-slate-50/50 flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <span class="node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs">12</span>
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm">入仓箱规与运费核对</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">核实仓库实测计费重，杜绝货代漏报误报</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-semibold">
+                                <i class="fa-solid fa-scale-balanced mr-1"></i>运费校准
+                            </span>
+                        </div>
+
+                        <!-- 联结箭头 -->
+                        <div class="flex justify-center -my-2 text-slate-300"><i class="fa-solid fa-chevron-down"></i></div>
+
+                        <!-- 节点 13 -->
+                        <div id="node-13" onclick="selectNode(13)" class="cursor-pointer border-2 border-slate-100 hover:border-slate-300 rounded-xl p-4 transition-all bg-slate-50/50 flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <span class="node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs">13</span>
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm">制作发票/装箱单并委托报关</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">缮制完整随附文件，发送货代申报</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-semibold">
+                                <i class="fa-solid fa-file-invoice-dollar mr-1"></i>清关资料
+                            </span>
+                        </div>
+
+                        <!-- 联结箭头 -->
+                        <div class="flex justify-center -my-2 text-slate-300"><i class="fa-solid fa-chevron-down"></i></div>
+
+                        <!-- 节点 14: 业务与跟单联合确认 -->
+                        <div id="node-14" onclick="selectNode(14)" class="cursor-pointer border-2 border-orange-200 hover:border-orange-300 bg-orange-50/30 rounded-xl p-4 transition-all flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <span class="node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs">14</span>
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <h3 class="font-bold text-slate-800 text-sm">报关预录单交叉审签</h3>
+                                        <span class="bg-orange-100 text-orange-800 text-[9px] font-bold px-1.5 py-0.5 rounded">双人复核制</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-0.5">跟单与业务联检，核对HS/申报值</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] bg-orange-50 text-orange-700 border border-orange-100 px-2 py-0.5 rounded-md font-semibold">
+                                <i class="fa-solid fa-user-shield mr-1"></i>双人联审
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 阶段四 -->
+                <div id="phase-4" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm relative">
+                    <div class="absolute -top-3 left-4 bg-emerald-500 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm">
+                        阶段 04 · 线上发货与闭环归档
+                    </div>
+
+                    <div class="flex flex-col gap-4 mt-2">
+                        <!-- 节点 15 -->
+                        <div id="node-15" onclick="selectNode(15)" class="cursor-pointer border-2 border-slate-100 hover:border-slate-300 rounded-xl p-4 transition-all bg-slate-50/50 flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <span class="node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs">15</span>
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm">同步物流单号给业务</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">提供全程可追踪运单，以便向客户汇报</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded-md font-semibold">
+                                <i class="fa-solid fa-truck-ramp-box mr-1"></i>单号流
+                            </span>
+                        </div>
+
+                        <!-- 联结箭头 -->
+                        <div class="flex justify-center -my-2 text-slate-300"><i class="fa-solid fa-chevron-down"></i></div>
+
+                        <!-- 节点 16 -->
+                        <div id="node-16" onclick="selectNode(16)" class="cursor-pointer border-2 border-slate-100 hover:border-slate-300 rounded-xl p-4 transition-all bg-slate-50/50 flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <span class="node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs">16</span>
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm">店铺后台标记发货</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">遵守履约时效规则，避免平台惩罚</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] bg-indigo-50 text-indigo-700 border border-indigo-100 px-2 py-0.5 rounded-md font-semibold">
+                                <i class="fa-solid fa-globe mr-1"></i>后台履约
+                            </span>
+                        </div>
+
+                        <!-- 联结箭头 -->
+                        <div class="flex justify-center -my-2 text-slate-300"><i class="fa-solid fa-chevron-down"></i></div>
+
+                        <!-- 节点 17 -->
+                        <div id="node-17" onclick="selectNode(17)" class="cursor-pointer border-2 border-slate-100 hover:border-slate-300 rounded-xl p-4 transition-all bg-slate-50/50 flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <span class="node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs">17</span>
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm">更新业务表信息并存档</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">回填成本、物流商、单号及最终入仓箱规</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-semibold">
+                                <i class="fa-solid fa-database mr-1"></i>数据沉淀
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- 右侧：交互控制台与SOP手册（占5格） -->
+        <section class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 flex flex-col h-[calc(100vh-140px)] overflow-hidden shadow-sm">
+            
+            <!-- 切换标签 -->
+            <div class="flex border-b border-slate-100 pb-3 mb-4 gap-4">
+                <button id="tab-btn-detail" onclick="switchRightTab('detail')" class="text-sm font-bold border-b-2 border-blue-600 pb-2 text-blue-600 transition-all duration-200">
+                    <i class="fa-solid fa-circle-info mr-1"></i> 节点执行手册
+                </button>
+                <button id="tab-btn-checklist" onclick="switchRightTab('checklist')" class="text-sm font-semibold text-slate-400 hover:text-slate-600 pb-2 transition-all duration-200 relative">
+                    <i class="fa-solid fa-list-check mr-1"></i> 跟单自检清单
+                    <span id="badge-unchecked" class="absolute -top-1 -right-4 bg-rose-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-bold hidden">0</span>
+                </button>
+            </div>
+
+            <!-- 标签页一：节点执行详情 -->
+            <div id="tab-content-detail" class="flex-1 flex flex-col justify-between overflow-y-auto pr-1 no-scrollbar">
+                
+                <div id="node-detail-placeholder" class="text-center py-20 text-slate-400">
+                    <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-100">
+                        <i class="fa-solid fa-hand-pointer text-xl text-slate-400"></i>
+                    </div>
+                    <p class="text-sm font-medium">请在左侧流程图中点击任意步骤</p>
+                    <p class="text-xs text-slate-400 mt-1">即可在此处调取具体的SOP规范细节</p>
+                </div>
+
+                <div id="node-detail-content" class="hidden flex flex-col gap-5">
+                    
+                    <!-- 核心标识区 -->
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <span id="detail-phase-tag" class="text-[10px] font-bold px-2 py-0.5 rounded tracking-wide uppercase">PHASE 01</span>
+                            <h2 id="detail-title" class="text-lg font-extrabold text-slate-800 mt-1.5 leading-snug">获取打包箱规</h2>
+                        </div>
+                        <span id="detail-role-badge" class="bg-blue-50 text-blue-700 text-xs font-semibold px-2.5 py-1 rounded-lg border border-blue-100 whitespace-nowrap">
+                            跟单主管
+                        </span>
+                    </div>
+
+                    <!-- 操作细则 -->
+                    <div class="bg-slate-50 border border-slate-100 rounded-xl p-4">
+                        <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                            <i class="fa-solid fa-bars-staggered text-blue-500"></i> 标准操作指南
+                        </h4>
+                        <p id="detail-desc" class="text-slate-600 text-sm leading-relaxed">
+                            大货生产完毕准备发货前，主动找供应商要打包箱规（件数、尺寸、毛重）。
+                        </p>
+                    </div>
+
+                    <!-- 输入输出 -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="border border-slate-100 rounded-xl p-3 bg-slate-50/40">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1 flex items-center gap-1">
+                                <i class="fa-solid fa-arrow-right text-emerald-500"></i> 输入/前置依赖
+                            </div>
+                            <span id="detail-input" class="text-xs font-semibold text-slate-700">供应商箱规通知</span>
+                        </div>
+                        <div class="border border-slate-100 rounded-xl p-3 bg-slate-50/40">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1 flex items-center gap-1">
+                                <i class="fa-solid fa-arrow-left-long text-blue-500"></i> 交付/输出物
+                            </div>
+                            <span id="detail-output" class="text-xs font-semibold text-slate-700">报价比对表</span>
+                        </div>
+                    </div>
+
+                    <!-- ⚠️ 避坑提醒/高红线点 -->
+                    <div id="detail-alert-box" class="bg-amber-50/50 border border-amber-200 rounded-xl p-4 flex gap-3">
+                        <div id="detail-alert-icon" class="text-amber-500 text-lg mt-0.5">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                        <div>
+                            <h5 id="detail-alert-title" class="text-xs font-bold text-amber-800">注意事项</h5>
+                            <p id="detail-alert-desc" class="text-amber-700 text-xs mt-1 leading-relaxed">
+                                供应商数据如和实测数据存在很大差异，务必第一时间查核。
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- 底部节点快捷标记 -->
+                <div id="detail-footer" class="hidden border-t border-slate-100 pt-4 mt-4">
+                    <button id="btn-mark-node-complete" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm py-2.5 px-4 rounded-xl shadow-md shadow-blue-200 transition duration-200 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check-double"></i> 标记此工序已完成
+                    </button>
+                </div>
+            </div>
+
+            <!-- 标签页二：电子清单（跟单Checklist） -->
+            <div id="tab-content-checklist" class="hidden flex-1 flex flex-col justify-between overflow-y-auto pr-1 no-scrollbar">
+                
+                <div class="flex-1 flex flex-col gap-4 overflow-y-auto pr-1 no-scrollbar">
+                    <div class="text-xs text-slate-400 font-medium bg-slate-50 px-3 py-2 rounded-lg mb-2">
+                        请在日常跟单中将已完成项勾选，系统将自动汇总成日志，便于与业务交接。
+                    </div>
+
+                    <!-- SOP 电子自检列表 -->
+                    <div id="checklist-container" class="flex flex-col gap-3">
+                        <!-- 由JS渲染 -->
+                    </div>
+                </div>
+
+                <!-- 日志与重置选项 -->
+                <div class="border-t border-slate-100 pt-4 mt-4 flex items-center justify-between gap-4">
+                    <button onclick="copyUnfinishedSOP()" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs py-2.5 px-3 rounded-lg flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-copy"></i> 复制未完成代办 (发业务)
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- 简易通知提示 -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-lg translate-y-10 opacity-0 transition-all duration-300 z-50 flex items-center gap-2">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i> <span id="toast-msg">操作成功</span>
+    </div>
+
+    <script>
+        // 定义完整的SOP数据结构
+        const sopData = {
+            1: {
+                phase: "一、 订单与合同",
+                phaseCode: "PHASE 01",
+                title: "接收并导入订单",
+                role: "跟单员",
+                input: "业务提报通知",
+                output: "跟单工作流启动",
+                desc: "实时核对《业务订单表》中关于软水壶（野途款）的更新，精准捕捉起订量、定制印花要求、出货时效、发货目的地等所有合同细节，将任务列入当班待办。",
+                alertTitle: "高漏点警示",
+                alertDesc: "任何信息缺失或不明确，须立即找当事业务员敲定，绝不能带着模糊要求开始下一步。",
+                alertType: "warning"
+            },
+            2: {
+                phase: "一、 订单与合同",
+                phaseCode: "PHASE 01",
+                title: "制作销售合同",
+                role: "跟单员",
+                input: "业务订单表细节",
+                output: "《销售合同》双向签字件",
+                desc: "基于确认的业务细节，调用“泽林销售合同模板”制作与野途的正式书面采购及销售合同，重点规定物料、工艺、检验标准与违约时限。",
+                alertTitle: "单证合规要求",
+                alertDesc: "合同务必清晰体现“非月结”款项条款，并仔细检查数量、单价及交付时效是否有笔误。",
+                alertType: "info"
+            },
+            3: {
+                phase: "二、 生产与首款",
+                phaseCode: "PHASE 02",
+                title: "向供应商“野途”下单",
+                role: "跟单员",
+                input: "签署完毕的合同",
+                output: "工厂正式接单反馈",
+                desc: "把制作完毕、双方签署的订单及合同样本正式下发给供应商“野途”，要求对方业务员书面回传，确定工厂物料采购计划与大货预排产期。",
+                alertTitle: "防雷提示",
+                alertDesc: "必须获得野途有公章或业务签字的回签单，避免对方以“没看到订单”拖延交期。",
+                alertType: "info"
+            },
+            4: {
+                phase: "二、 生产与首款",
+                phaseCode: "PHASE 02",
+                title: "申请并支付 30% 预付定金",
+                role: "跟单员/财务",
+                input: "请款单与合同",
+                output: "付款凭证/30%到账",
+                desc: "【关键款项控制点】野途为非月结供应商。跟单员需在合同签订当日立即向财务部发起“30%首付定金”请款流程，将定金水单同步给野途采购备料。",
+                alertTitle: "财务红线 (非月结)",
+                alertDesc: "务必向供应商声明：定金安排的同时工厂须启动备料，打样同步推进，最大化节省交付周期。",
+                alertType: "danger"
+            },
+            5: {
+                phase: "二、 生产与首款",
+                phaseCode: "PHASE 02",
+                title: "督促供应商打样",
+                role: "供应商/跟单员",
+                input: "打样要求与预付凭证",
+                output: "产前样（PPS）实物",
+                desc: "要求野途安排打样。跟单员需在定金支付后24小时内确定样品生产排程，并每日跟进进度，要求样品完成后第一时间快递寄出，并提供高清多角度照片备份。",
+                alertTitle: "细节防错",
+                alertDesc: "如果客户需要定制Logo、丝印，样品打完必须拍微距特写给业务初核，防止寄出后才发现低级排版错误。",
+                alertType: "warning"
+            },
+            6: {
+                phase: "二、 生产与首款",
+                phaseCode: "PHASE 02",
+                title: "样品确认（双向确权）",
+                role: "业务员/跟单员",
+                input: "打样样品实物",
+                output: "客户满意书面确认",
+                desc: "业务将样品交给买家确认。若客户满意：业务通知跟单启动大货生产；若不满意：跟单需会同野途主管，厘清不符合细节，安排供应商限时二次打样并重新送审。",
+                alertTitle: "无声授权严禁大货",
+                alertDesc: "绝不能在业务员给出确定批复前通知大货生产，一旦擅自开工造成的报废损失将由跟单承担。",
+                alertType: "danger"
+            },
+            7: {
+                phase: "二、 生产与首款",
+                phaseCode: "PHASE 02",
+                title: "推进与跟进大货生产",
+                role: "跟单员",
+                input: "大货投产指令",
+                output: "大货完工通知",
+                desc: "样品OK后督促大货排产。每周至少与野途业务代表及车间跟班2次电话沟通，监控软水壶材质配比、印刷效果及缝合强度，掌握产线准点交付率。",
+                alertTitle: "关键追频",
+                alertDesc: "在交期前一星期需每天过问进度，一旦发现产线资源被挤占，立即协调解决或上报业务做好客情应对。",
+                alertType: "warning"
+            },
+            8: {
+                phase: "二、 生产与首款",
+                phaseCode: "PHASE 02",
+                title: "结算 70% 尾款（发货卡点）",
+                role: "跟单员/财务",
+                input: "完工报告与尾款请款",
+                output: "尾款支付水单",
+                desc: "【最核心风控点】由于是非月结模式，大货完毕准备出厂前，必须结算70%尾款。跟单员需提前3天收集质检情况，发起尾款支付，款项到账方可安排货代上门提货。",
+                alertTitle: "绝对红线警示",
+                alertDesc: "未结清尾款严禁货代直接提货！必须先付款，后发货！如财务付款延迟，应及时与野途沟通打招呼避免压仓。",
+                alertType: "danger"
+            },
+            9: {
+                phase: "三、 物流与报关",
+                phaseCode: "PHASE 03",
+                title: "获取供应商打包箱规",
+                role: "跟单员",
+                input: "出库通知单",
+                output: "箱规表（件/尺/重）",
+                desc: "大货打包完毕后，立即要求野途提供详尽的装箱清单（Packing List）。主要包括：总件数、单箱尺寸、整箱重（G.W.）及体积（CBM）等核心配载参数。",
+                alertTitle: "数据校验",
+                alertDesc: "让工厂多查核一遍重体比，防止因估算数据与实测差异过大，导致订舱运费大超预算。",
+                alertType: "info"
+            },
+            10: {
+                phase: "三、 物流与报关",
+                phaseCode: "PHASE 03",
+                title: "货代竞价与最优选型",
+                role: "跟单员",
+                input: "精确大货箱规",
+                output: "最优货代报价与方案",
+                desc: "将收集到的箱规同步投递给至少3家长期合作的货代公司。在同等时效、起运期条件下，横向比对运价、附加费及报关杂费，选出性价比最高的一方。",
+                alertTitle: "隐形运费陷阱",
+                alertDesc: "务必索取货代的全程ALL-IN价，防止货物到仓后，莫名产生天价叉车费、贴标费等隐形支出。",
+                alertType: "warning"
+            },
+            11: {
+                phase: "三、 物流与报关",
+                phaseCode: "PHASE 03",
+                title: "督导唛头与安排国内运输",
+                role: "跟单员/供应商",
+                input: "货代入仓纸(S/O)",
+                output: "国内物流单号",
+                desc: "将选定货代的入仓唛头发送给野途，督促工厂将唛头端正、牢固地粘贴在外箱显眼处。协调第三方物流（如安能、德邦等）至野途拉货并将其安全运送至货代指定的拼箱/整箱集散仓。",
+                alertTitle: "无唛不入仓",
+                alertDesc: "唛头是仓库识别身份的唯一凭证。严防无唛发货或多箱唛头错乱，可能导致海外爆仓、丢件风险。",
+                alertType: "danger"
+            },
+            12: {
+                phase: "三、 物流与报关",
+                phaseCode: "PHASE 03",
+                title: "入仓实际箱规与账单核对",
+                role: "跟单员",
+                input: "货代实测账单",
+                output: "核对通过的运费账单",
+                desc: "货到拼箱仓库后，货代出具实际测量的材积与重量。跟单员需迅速将该数据与先前供应商野途提报的数据进行二重比对，校正最终运费，防止虚报计费重。",
+                alertTitle: "纠偏防错",
+                alertDesc: "如两边偏差在±5%以上，必须要求货代提供仓库重新丈量视频、照片，拒绝为水分体积买单。",
+                alertType: "warning"
+            },
+            13: {
+                phase: "三、 物流与报关",
+                phaseCode: "PHASE 03",
+                title: "制作随附清关单证并委托报关",
+                role: "跟单员",
+                input: "入仓通过账单",
+                output: "全套报关资料发送",
+                desc: "依据准确入仓箱规，独立、合规缮制商业发票（Commercial Invoice）、装箱单（Packing List）。完成报关委托书，发往货代报关行安排正式出口申报工作。",
+                alertTitle: "申报严谨度",
+                alertDesc: "核实申报数量、净重重叠是否逻辑自洽。确保随单金额、品名及拼写100%正确，防范查验几率。",
+                alertType: "info"
+            },
+            14: {
+                phase: "三、 物流与报关",
+                phaseCode: "PHASE 03",
+                title: "报关预录单交叉审签（双人联防）",
+                role: "跟单员/业务员",
+                input: "报关预录单草单",
+                output: "审毕放行单证",
+                desc: "【核心合规控制点】货代回传预录单草单后，跟单员与相关业务员必须进行共同联合交叉核实：对报关品名、HS code编码、申报价总额、经营单位和申报要素等做最终审判签字。",
+                alertTitle: "合规退关高压线",
+                alertDesc: "必须双人签字确认，杜绝因申报失误招致“海关缉私”扣货或涉税核查延误出口时效。",
+                alertType: "danger"
+            },
+            15: {
+                phase: "四、 发货与归档",
+                phaseCode: "PHASE 04",
+                title: "国际追踪单号同步",
+                role: "跟单员",
+                input: "货代签发的提单/单号",
+                output: "可查询的跟踪链",
+                desc: "获取国际正式货运单号、船期航次、预计到港日等关键轨迹参数。并在第一时间将带查询网址的追踪链接发送给对应的业务跟进人员。",
+                alertTitle: "时效管控",
+                alertDesc: "单号出炉后2小时内务必同步到业务侧，方便业务侧及时安抚大客户并安排尾程履约事宜。",
+                alertType: "info"
+            },
+            16: {
+                phase: "四、 发货与归档",
+                phaseCode: "PHASE 04",
+                title: "电商后台在线发货",
+                role: "跟单员",
+                input: "国际运单号",
+                output: "系统标记“Shipped”",
+                desc: "登录对应的跨境电商（或各分销系统）卖家管理后台，定位相关交易订单，输入最终发货渠道及正确的追踪号，点击后台发货，进入线上物流妥投状态。",
+                alertTitle: "防平台惩罚",
+                alertDesc: "注意后台合规履约期时限（避免迟发货标记扣分）。单号一旦填错，须在24小时内联系客服改单，避免罚款。",
+                alertType: "warning"
+            },
+            17: {
+                phase: "四、 发货与归档",
+                phaseCode: "PHASE 04",
+                title: "更新业务表信息并存档",
+                role: "跟单员",
+                input: "所有过程单证及回执",
+                output: "闭环的《业务订单表》",
+                desc: "【流程完结标志】回到《业务订单表》，将实际采购单价、定尾款付款水单日期、国际运费成本、物流渠道及实际打包箱规回填至数据库中。汇总归档整套订单资料，本单跟单任务顺利结案。",
+                alertTitle: "数字化闭环",
+                alertDesc: "信息回填率100%方可关单，确保财务核算各环节账实相符，供年终财务成本审计使用。",
+                alertType: "info"
+            }
+        };
+
+        // 当前选中的节点ID
+        let currentSelectedNodeId = null;
+
+        // 初始化进度自检记录 (使用本地存储持久化)
+        let checkedSteps = {};
+
+        // 页面初始化加载
+        window.onload = function() {
+            // 加载本地存储的勾选数据，若无则初始化
+            try {
+                const saved = localStorage.getItem('zelin_sop_progress');
+                if (saved) {
+                    checkedSteps = JSON.parse(saved);
+                } else {
+                    for (let i = 1; i <= 17; i++) {
+                        checkedSteps[i] = false;
+                    }
+                }
+            } catch (e) {
+                for (let i = 1; i <= 17; i++) {
+                    checkedSteps[i] = false;
+                }
+            }
+
+            renderChecklist();
+            updateUIStatus();
+            
+            // 默认选中第一个节点，提供良好引导
+            selectNode(1);
+        };
+
+        // 切换右侧的Tab页 (详情 / 清单)
+        function switchRightTab(tab) {
+            const detailBtn = document.getElementById('tab-btn-detail');
+            const checklistBtn = document.getElementById('tab-btn-checklist');
+            const detailContent = document.getElementById('tab-content-detail');
+            const checklistContent = document.getElementById('tab-content-checklist');
+
+            if (tab === 'detail') {
+                detailBtn.classList.add('border-blue-600', 'text-blue-600');
+                detailBtn.classList.remove('text-slate-400');
+                checklistBtn.classList.add('text-slate-400');
+                checklistBtn.classList.remove('border-blue-600', 'text-blue-600');
+                
+                detailContent.classList.remove('hidden');
+                checklistContent.classList.add('hidden');
+            } else {
+                checklistBtn.classList.add('border-blue-600', 'text-blue-600');
+                checklistBtn.classList.remove('text-slate-400');
+                detailBtn.classList.add('text-slate-400');
+                detailBtn.classList.remove('border-blue-600', 'text-blue-600');
+
+                checklistContent.classList.remove('hidden');
+                detailContent.classList.add('hidden');
+            }
+        }
+
+        // 锚点平滑滚动到指定阶段
+        function scrollToPhase(phaseId) {
+            const target = document.getElementById(phaseId);
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        // 选中左侧的某一个流程节点并展示详情
+        function selectNode(nodeId) {
+            currentSelectedNodeId = nodeId;
+            const data = sopData[nodeId];
+            if (!data) return;
+
+            // 清理并重新高亮左侧选中态
+            for (let i = 1; i <= 17; i++) {
+                const node = document.getElementById(`node-${i}`);
+                if (node) {
+                    node.classList.remove('flow-node-active', 'bg-blue-50/20');
+                }
+            }
+            
+            const activeNode = document.getElementById(`node-${nodeId}`);
+            if (activeNode) {
+                activeNode.classList.add('flow-node-active', 'bg-blue-50/20');
+            }
+
+            // 更新右侧DOM内容
+            document.getElementById('node-detail-placeholder').classList.add('hidden');
+            document.getElementById('node-detail-content').classList.remove('hidden');
+            document.getElementById('detail-footer').classList.remove('hidden');
+
+            document.getElementById('detail-phase-tag').innerText = data.phaseCode;
+            document.getElementById('detail-title').innerText = data.title;
+            document.getElementById('detail-role-badge').innerText = data.role;
+            document.getElementById('detail-desc').innerText = data.desc;
+            document.getElementById('detail-input').innerText = data.input;
+            document.getElementById('detail-output').innerText = data.output;
+            document.getElementById('detail-alert-title').innerText = data.alertTitle;
+            document.getElementById('detail-alert-desc').innerText = data.alertDesc;
+
+            // 根据警示类型动态调整避坑框的颜色样式
+            const alertBox = document.getElementById('detail-alert-box');
+            const alertIcon = document.getElementById('detail-alert-icon');
+            
+            // 清理可能遗留的底色
+            alertBox.className = "border rounded-xl p-4 flex gap-3 ";
+            alertIcon.innerHTML = "";
+
+            if (data.alertType === 'danger') {
+                alertBox.classList.add('bg-rose-50/60', 'border-rose-200');
+                alertIcon.innerHTML = '<i class="fa-solid fa-radiation text-rose-500"></i>';
+                document.getElementById('detail-alert-title').className = "text-xs font-bold text-rose-800";
+                document.getElementById('detail-alert-desc').className = "text-rose-700 text-xs mt-1 leading-relaxed";
+            } else if (data.alertType === 'warning') {
+                alertBox.classList.add('bg-amber-50/60', 'border-amber-200');
+                alertIcon.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-500"></i>';
+                document.getElementById('detail-alert-title').className = "text-xs font-bold text-amber-800";
+                document.getElementById('detail-alert-desc').className = "text-amber-700 text-xs mt-1 leading-relaxed";
+            } else {
+                alertBox.classList.add('bg-blue-50/60', 'border-blue-200');
+                alertIcon.innerHTML = '<i class="fa-solid fa-circle-exclamation text-blue-500"></i>';
+                document.getElementById('detail-alert-title').className = "text-xs font-bold text-blue-800";
+                document.getElementById('detail-alert-desc').className = "text-blue-700 text-xs mt-1 leading-relaxed";
+            }
+
+            // 更新底部按钮文字状态
+            updateDetailFooterButton(nodeId);
+        }
+
+        // 根据步骤完成状况，动态变换底部按钮外观
+        function updateDetailFooterButton(nodeId) {
+            const btn = document.getElementById('btn-mark-node-complete');
+            if (checkedSteps[nodeId]) {
+                btn.className = "w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-2.5 px-4 rounded-xl shadow-md shadow-emerald-200 transition duration-200 flex items-center justify-center gap-2";
+                btn.innerHTML = '<i class="fa-solid fa-circle-check"></i> 本工序已完成 - 点击可撤销';
+                btn.onclick = () => toggleStep(nodeId, false);
+            } else {
+                btn.className = "w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm py-2.5 px-4 rounded-xl shadow-md shadow-blue-200 transition duration-200 flex items-center justify-center gap-2";
+                btn.innerHTML = '<i class="fa-solid fa-check-double"></i> 标记此工序已完成';
+                btn.onclick = () => toggleStep(nodeId, true);
+            }
+        }
+
+        // 渲染跟单电子自检清单列表 HTML
+        function renderChecklist() {
+            const container = document.getElementById('checklist-container');
+            container.innerHTML = '';
+
+            for (let i = 1; i <= 17; i++) {
+                const step = sopData[i];
+                const isChecked = checkedSteps[i];
+
+                const item = document.createElement('div');
+                item.className = `flex items-start gap-3 p-3 rounded-xl border transition-all ${isChecked ? 'bg-slate-50 border-slate-200 opacity-75' : 'bg-white border-slate-100 hover:border-slate-200 shadow-sm'}`;
+                
+                // 定制关键节点的风险徽标
+                let riskBadge = '';
+                if (i === 4 || i === 8) {
+                    riskBadge = '<span class="text-[9px] font-bold bg-rose-100 text-rose-700 px-1 py-0.5 rounded ml-1 whitespace-nowrap"><i class="fa-solid fa-dollar-sign"></i> 非月结</span>';
+                } else if (i === 14) {
+                    riskBadge = '<span class="text-[9px] font-bold bg-orange-100 text-orange-700 px-1 py-0.5 rounded ml-1 whitespace-nowrap"><i class="fa-solid fa-user-shield"></i> 双核</span>';
+                }
+
+                item.innerHTML = `
+                    <div class="flex items-center h-5 mt-0.5">
+                        <input type="checkbox" id="check-${i}" ${isChecked ? 'checked' : ''} onchange="toggleStep(${i}, this.checked)" class="w-4.5 h-4.5 text-blue-600 border-slate-300 rounded focus:ring-blue-500 cursor-pointer">
+                    </div>
+                    <div class="flex-1 cursor-pointer" onclick="selectNodeAndGoToDetail(${i})">
+                        <label class="text-xs font-bold cursor-pointer text-slate-800 flex items-center gap-1">
+                            <span>${i}. ${step.title}</span> ${riskBadge}
+                        </label>
+                        <p class="text-[11px] text-slate-400 mt-0.5 line-clamp-1">${step.desc}</p>
+                    </div>
+                `;
+                container.appendChild(item);
+            }
+        }
+
+        // 点击清单项时，不仅能展开详情，还切换Tab
+        function selectNodeAndGoToDetail(nodeId) {
+            switchRightTab('detail');
+            selectNode(nodeId);
+        }
+
+        // 切换特定步骤的完成状态并联动系统状态
+        function toggleStep(nodeId, isChecked) {
+            checkedSteps[nodeId] = isChecked;
+            
+            // 更新持久化缓存
+            try {
+                localStorage.setItem('zelin_sop_progress', JSON.stringify(checkedSteps));
+            } catch (e) {
+                console.error("缓存写入失败:", e);
+            }
+
+            // 更新左侧流程节点徽标及外观
+            updateUIStatus();
+            
+            // 重新渲染 checklist DOM
+            renderChecklist();
+
+            // 若当前右侧详情正是被更改的节点，需要同步状态
+            if (currentSelectedNodeId === nodeId) {
+                updateDetailFooterButton(nodeId);
+            }
+
+            // 显示一个简易提示
+            showToast(isChecked ? `已完成工序 ${nodeId}: ${sopData[nodeId].title}` : `工序 ${nodeId} 已设为未完成`);
+        }
+
+        // 更新左侧流程图与顶部总进度条
+        function updateUIStatus() {
+            let completedCount = 0;
+            const total = 17;
+
+            for (let i = 1; i <= total; i++) {
+                const nodeBadge = document.querySelector(`#node-${i} .node-badge`);
+                const isChecked = checkedSteps[i];
+
+                if (nodeBadge) {
+                    if (isChecked) {
+                        nodeBadge.className = "node-badge w-7 h-7 bg-emerald-500 text-white rounded-full flex items-center justify-center font-bold text-xs shadow-md shadow-emerald-100";
+                        nodeBadge.innerHTML = '<i class="fa-solid fa-check"></i>';
+                        completedCount++;
+                    } else {
+                        nodeBadge.className = "node-badge w-7 h-7 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center font-bold text-xs";
+                        nodeBadge.innerHTML = i;
+                    }
+                }
+            }
+
+            // 计算进度百分比
+            const percent = Math.round((completedCount / total) * 100);
+            document.getElementById('progress-percent').innerText = `${percent}%`;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+
+            // 更新未完成的自检红色小徽标数
+            const unCheckedCount = total - completedCount;
+            const badge = document.getElementById('badge-unchecked');
+            if (unCheckedCount > 0) {
+                badge.innerText = unCheckedCount;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        // 弹出简易通知框
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            toastMsg.innerText = msg;
+            
+            toast.classList.remove('opacity-0', 'translate-y-10');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-10');
+            }, 2500);
+        }
+
+        // 复制跟单未完成的代办日志（一键发微信/工作群）
+        function copyUnfinishedSOP() {
+            let logText = "🚨 【泽林店铺软水壶跟单待办同步】\n";
+            logText += "以下跟单工序尚未完成，请跟单与相关业务密切跟进：\n\n";
+            let count = 0;
+
+            for (let i = 1; i <= 17; i++) {
+                if (!checkedSteps[i]) {
+                    const step = sopData[i];
+                    logText += ` [ ] 步骤 ${i}: ${step.title}\n`;
+                    logText += `     - 责任人: ${step.role}\n`;
+                    logText += `     - 难点/避坑点: ${step.alertDesc}\n\n`;
+                    count++;
+                }
+            }
+
+            if (count === 0) {
+                logText = "🎉 报告！当前软水壶大货跟单流程全部圆满走完，无遗留未处理项！";
+            }
+
+            // 使用 document.execCommand 保障沙盒中兼容性
+            const textarea = document.createElement("textarea");
+            textarea.value = logText;
+            textarea.style.position = "fixed"; // 隐式防止滚动
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast("未完成代办清单已复制到剪贴板，可直接发送！");
+            } catch (err) {
+                showToast("复制失败，请重试");
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // 重置所有进度条
+        function resetTracker() {
+            // 利用自定义模拟框确认
+            const resetConfirmed = confirm("您确定要清空当前的跟单进度记录吗？（清空后不可恢复）");
+            if (resetConfirmed) {
+                for (let i = 1; i <= 17; i++) {
+                    checkedSteps[i] = false;
+                }
+                try {
+                    localStorage.setItem('zelin_sop_progress', JSON.stringify(checkedSteps));
+                } catch (e) {}
+                
+                renderChecklist();
+                updateUIStatus();
+                if (currentSelectedNodeId) {
+                    updateDetailFooterButton(currentSelectedNodeId);
+                }
+                showToast("跟单进度已重置");
+            }
+        }
+    </script>
+</body>
+</html>
